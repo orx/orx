@@ -695,7 +695,7 @@ static orxINLINE orxVECTOR *                  orxVector_2DRotate(orxVECTOR *_pvR
     orxVector_Copy(_pvRes, _pvOp);
   }
   /* PI/2? */
-  if(_fAngle == orxMATH_KF_PI_BY_2)
+  else if(_fAngle == orxMATH_KF_PI_BY_2)
   {
     /* Updates result */
     orxVector_Set(_pvRes, -_pvOp->fY, _pvOp->fX, _pvOp->fZ);
