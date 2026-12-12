@@ -1392,7 +1392,7 @@ static orxINLINE void orxRender_Home_RenderConsole()
   u32Count = orxConsole_GetCompletionCount(&u32MaxLength);
 
   /* Draws overlay */
-  stBackgroundColor.u8A = (orxU8)orxF2U(orxCOLOR_DENORMALIZER * orx2F(0.9f));
+  stBackgroundColor.u8A*= (orxU8)orxF2U(orxCOLOR_DENORMALIZER * orx2F(0.9f));
   stTransform.fDstY     = fBackupY - (u32Count - 1) * fCharacterHeight;
   stTransform.fScaleX   = u32MaxLength * fCharacterWidth;
   stTransform.fScaleY   = u32Count * fCharacterHeight;
