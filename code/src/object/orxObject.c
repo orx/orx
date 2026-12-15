@@ -6007,7 +6007,7 @@ orxOBJECT *orxFASTCALL orxObject_CreateFromConfig(const orxSTRING _zConfigID)
 
       /* Should continue? */
       if((orxEvent_Send(&stEvent) != orxSTATUS_FAILURE)
-      && (((zCommand = orxConfig_GetString(orxOBJECT_KZ_CONFIG_ON_PREPARE)) == orxSTRING_EMPTY)
+      && ((stCommandResult.eType = orxCOMMAND_VAR_TYPE_NONE, (zCommand = orxConfig_GetString(orxOBJECT_KZ_CONFIG_ON_PREPARE)) == orxSTRING_EMPTY)
        || (orxCommand_EvaluateWithGUID(zCommand, orxStructure_GetGUID(pstResult), &stCommandResult) == orxNULL)
        || ((stCommandResult.eType != orxCOMMAND_VAR_TYPE_BOOL) && (stCommandResult.eType != orxCOMMAND_VAR_TYPE_STRING))
        || ((stCommandResult.eType == orxCOMMAND_VAR_TYPE_STRING) && (*stCommandResult.zValue != orxNULL) && (orxString_ICompare(stCommandResult.zValue, orxSTRING_FALSE) != 0))
@@ -6015,6 +6015,7 @@ orxOBJECT *orxFASTCALL orxObject_CreateFromConfig(const orxSTRING _zConfigID)
       {
         orxVECTOR       vValue, vParentSize, vPosition, vScale, vPivotOverride;
         orxAABOX        stParentBox;
+        orxU64          u64ParentID;
         const orxSTRING zAutoScrolling;
         const orxSTRING zFlip;
         const orxSTRING zBodyName;
@@ -6030,12 +6031,24 @@ orxOBJECT *orxFASTCALL orxObject_CreateFromConfig(const orxSTRING _zConfigID)
         orxFRAME       *pstFrame;
         orxBODY        *pstBody;
         orxOBJECT      *pstPreviousObject;
+        orxSTRUCTURE   *pstNewParent;
         orxFLOAT        fAge, fRotation;
         orxU32          u32FrameFlags, u32Flags = orxOBJECT_KU32_FLAG_NONE;
         orxS32          s32Count;
         orxCOLOR        stColor;
         orxBOOL         bUseParentScale = orxFALSE, bUseParentPosition = orxFALSE, bHasColor = orxFALSE, bUseParentSpace = orxFALSE, bHasPosition = orxFALSE, bTypoCheck;
         orxCHAR         acPositionBuffer[128];
+
+        /* Has parent from command? */
+        if((((stCommandResult.eType == orxCOMMAND_VAR_TYPE_U64)
+          && ((u64ParentID = stCommandResult.u64Value) != 0))
+         || ((stCommandResult.eType == orxCOMMAND_VAR_TYPE_STRING)
+          && (orxString_ToU64(stCommandResult.zValue, &u64ParentID, orxNULL) != orxSTATUS_FAILURE)))
+         && ((pstNewParent = orxStructure_Get(u64ParentID)) != orxNULL))
+        {
+          /* Stores it*/
+          pstParent = pstNewParent;
+        }
 
         /* Backups current parent */
         pstPreviousObject = sstObject.pstCurrentParent;
