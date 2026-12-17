@@ -615,6 +615,61 @@ static orxSTATUS orxFASTCALL orxBundle_ProcessResource(void *_pContext)
   return orxSTATUS_SUCCESS;
 }
 
+static orxBOOL orxFASTCALL orxBundle_Discover(const orxSTRING _zKeyName, const orxSTRING _zSectionName, void *_pContext)
+{
+  // Not in bundle or is include list?
+  if((orxString_Compare(_zSectionName, orxBUNDLE_KZ_CONFIG_SECTION) != 0)
+  || (orxString_Compare(_zKeyName, orxBUNDLE_KZ_CONFIG_INCLUDE_LIST) == 0))
+  {
+    orxU32 k, kCount, u32GroupCount;
+
+    // Gets group count
+    u32GroupCount = orxResource_GetGroupCount();
+
+    // For all its values
+    for(k = 0, kCount = orxConfig_GetListCount(_zKeyName); k < kCount; k++)
+    {
+      const orxSTRING zValue;
+      orxU32          u32GroupIndex;
+
+      // Gets it
+      zValue = orxConfig_GetListString(_zKeyName, k);
+
+      // For all resource groups
+      for(u32GroupIndex = 0; u32GroupIndex < u32GroupCount; u32GroupIndex++)
+      {
+        const orxSTRING zGroup;
+        const orxSTRING zLocation;
+
+        // Gets group
+        zGroup = orxResource_GetGroup(u32GroupIndex);
+
+        // Locates it
+        zLocation = orxResource_Locate(zGroup, zValue);
+
+        // Valid?
+        if(zLocation != orxNULL)
+        {
+          // Not an internal resource & not already discovered?
+          if(((orxString_Compare(orxResource_GetType(zLocation)->zTag, orxRESOURCE_KZ_TYPE_TAG_MEMORY) != 0)
+           || (orxString_SearchString(zValue, "orx:") != zValue))
+          && (orxHashTable_Add((orxHASHTABLE *)_pContext, orxString_Hash(zLocation), (void *)orxTRUE) != orxSTATUS_FAILURE))
+          {
+            // Logs message
+            orxLOG(orxBUNDLE_KZ_LOG_TAG "Discovered " orxBUNDLE_KZ_RESOURCE_FORMAT, zGroup, zValue);
+          }
+
+          // Stops
+          break;
+        }
+      }
+    }
+  }
+
+  // Done!
+  return orxTRUE;
+}
+
 static orxINLINE orxSTATUS orxBundle_Process()
 {
   orxU32    u32DebugFlags;
@@ -662,7 +717,7 @@ static orxINLINE orxSTATUS orxBundle_Process()
     orxDOUBLE     dBeginTime, dEndTime;
     orxBANK      *pstResourceBank;
     orxHASHTABLE *pstRuleTable, *pstDiscoveryTable;
-    orxU32        i, j, iCount, jCount, u32GroupCount, u32ConfigHistoryExtensionLength;
+    orxU32        i, j, iCount, jCount, u32ConfigHistoryExtensionLength;
     orxBOOL       bBinary, bExtensive;
 
     // Gets begin time
@@ -710,9 +765,6 @@ static orxINLINE orxSTATUS orxBundle_Process()
       }
     }
 
-    // Gets group count
-    u32GroupCount = orxResource_GetGroupCount();
-
     // For all config sections
     for(i = 0, iCount = orxConfig_GetSectionCount(); i < iCount; i++)
     {
@@ -743,60 +795,8 @@ static orxINLINE orxSTATUS orxBundle_Process()
           }
         }
 
-        // For all keys
-        for(j = 0, jCount = orxConfig_GetKeyCount(); j < jCount; j++)
-        {
-          const orxSTRING zKey;
-
-          // Gets it
-          zKey = orxConfig_GetKey(j);
-
-          // Not in bundle or is include list?
-          if((orxString_Compare(zSection, orxBUNDLE_KZ_CONFIG_SECTION) != 0)
-          || (orxString_Compare(zKey, orxBUNDLE_KZ_CONFIG_INCLUDE_LIST) == 0))
-          {
-            orxU32 k, kCount;
-
-            // For all its values
-            for(k = 0, kCount = orxConfig_GetListCount(zKey); k < kCount; k++)
-            {
-              const orxSTRING zValue;
-              orxU32          u32GroupIndex;
-
-              // Gets it
-              zValue = orxConfig_GetListString(zKey, k);
-
-              // For all resource groups
-              for(u32GroupIndex = 0; u32GroupIndex < u32GroupCount; u32GroupIndex++)
-              {
-                const orxSTRING zGroup;
-                const orxSTRING zLocation;
-
-                // Gets group
-                zGroup = orxResource_GetGroup(u32GroupIndex);
-
-                // Locates it
-                zLocation = orxResource_Locate(zGroup, zValue);
-
-                // Valid?
-                if(zLocation != orxNULL)
-                {
-                  // Not an internal resource & not already discovered?
-                  if(((orxString_Compare(orxResource_GetType(zLocation)->zTag, orxRESOURCE_KZ_TYPE_TAG_MEMORY) != 0)
-                   || (orxString_SearchString(zValue, "orx:") != zValue))
-                  && (orxHashTable_Add(pstDiscoveryTable, orxString_Hash(zLocation), (void *)orxTRUE) != orxSTATUS_FAILURE))
-                  {
-                    // Logs message
-                    orxLOG(orxBUNDLE_KZ_LOG_TAG "Discovered " orxBUNDLE_KZ_RESOURCE_FORMAT, zGroup, zValue);
-                  }
-
-                  // Stops
-                  break;
-                }
-              }
-            }
-          }
-        }
+        // Discover from all keys
+        orxConfig_ForAllKeys(orxBundle_Discover, bExtensive, pstDiscoveryTable);
       }
     }
 
